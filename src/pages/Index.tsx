@@ -33,7 +33,7 @@ function HeroSection() {
       <div className="absolute inset-0 gradient-festive" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-purple-900/40 via-transparent to-transparent" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_var(--tw-gradient-stops))] from-orange-900/30 via-transparent to-transparent" />
-      
+
       {/* Floating decorative elements */}
       <div className="absolute top-20 left-10 text-purple-400/20 animate-float" style={{ animationDelay: '0s' }}>
         <Flame className="w-24 h-24" />
@@ -67,7 +67,7 @@ function HeroSection() {
 
         {/* Subtitle */}
         <p className="text-xl md:text-2xl text-purple-200/80 mb-8 max-w-2xl mx-auto animate-slide-up" style={{ animationDelay: '0.2s' }}>
-          The self-proclaimed <span className="text-orange-400 font-semibold">"Nostr CEO"</span> is turning 46!
+          The <span className="text-orange-400 font-semibold">Nostr CEO</span> is turning 46!
           <br />
           Let's celebrate by absolutely destroying him. 🔥
         </p>
@@ -125,8 +125,8 @@ function HeroSection() {
                   <div className="flex-shrink-0 flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 text-white shadow-lg shadow-orange-500/30">
                     <Crown className="w-8 h-8" />
                   </div>
-                  <Link 
-                    to={`/${nip19.npubEncode(topRoast.event.pubkey)}`} 
+                  <Link
+                    to={`/${nip19.npubEncode(topRoast.event.pubkey)}`}
                     className="flex items-center gap-3 flex-1 min-w-0 group"
                   >
                     <Avatar className="h-14 w-14 border-2 border-orange-400 transition-transform group-hover:scale-105">
@@ -158,16 +158,16 @@ function HeroSection() {
                 <div className="mt-6 rounded-xl p-5 bg-gradient-to-r from-purple-900/40 to-orange-900/30 border border-orange-400/30">
                   <div className="flex gap-3">
                     <Flame className="h-6 w-6 flex-shrink-0 text-orange-400 animate-flame mt-0.5" />
-                    <NoteContent 
-                      event={topRoast.event} 
-                      className="text-white text-lg leading-relaxed" 
+                    <NoteContent
+                      event={topRoast.event}
+                      className="text-white text-lg leading-relaxed"
                     />
                   </div>
                 </div>
 
                 <div className="mt-4 flex items-center justify-center">
-                  <ZapButton 
-                    target={topRoast.event} 
+                  <ZapButton
+                    target={topRoast.event}
                     className="flex items-center gap-2 px-6 py-3 rounded-full transition-all bg-gradient-to-r from-orange-500 to-purple-600 text-white hover:from-orange-400 hover:to-purple-500 hover:shadow-lg hover:shadow-orange-500/30 font-semibold cursor-pointer"
                     showCount={false}
                   />
@@ -269,9 +269,9 @@ function RoastFeed() {
             </Card>
           ) : roasts && roasts.length > 0 ? (
             roasts.map((roast, index) => (
-              <RoastCard 
-                key={roast.event.id} 
-                roast={roast} 
+              <RoastCard
+                key={roast.event.id}
+                roast={roast}
                 rank={index + 1}
                 isTopRoast={index === 0}
               />
@@ -296,16 +296,16 @@ function Footer() {
     <footer className="py-12 border-t border-purple-500/20 bg-purple-950/30">
       <div className="container mx-auto px-4">
         <HostSection />
-        
+
         <div className="text-center mt-8 space-y-4">
           <p className="text-muted-foreground">
             Made with 🔥 and 💜 for Derek's 46th Birthday
           </p>
           <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
             <span>Vibed with</span>
-            <a 
-              href="https://shakespeare.diy" 
-              target="_blank" 
+            <a
+              href="https://shakespeare.diy"
+              target="_blank"
               rel="noopener noreferrer"
               className="text-purple-400 hover:text-purple-300 transition-colors font-medium"
             >
@@ -345,7 +345,7 @@ function Header() {
 const Index = () => {
   useSeoMeta({
     title: "🔥 Roast Derek Ross - Happy 46th Birthday!",
-    description: "Join us in roasting the self-proclaimed 'Nostr CEO' Derek Ross on his 46th birthday! Log in with Nostr to drop your best roast and zap your favorites.",
+    description: "Join us in roasting the Nostr CEO Derek Ross on his 46th birthday! Log in with Nostr to drop your best roast and zap your favorites.",
     ogTitle: "🔥 Roast Derek Ross - Happy 46th Birthday!",
     ogDescription: "The Nostr CEO is turning 46! Drop your best roast and zap your favorites.",
     twitterCard: "summary_large_image",
