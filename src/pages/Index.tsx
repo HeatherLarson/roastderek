@@ -67,7 +67,7 @@ function HeroSection() {
 
         {/* Subtitle */}
         <p className="text-xl md:text-2xl text-purple-200/80 mb-8 max-w-2xl mx-auto animate-slide-up" style={{ animationDelay: '0.2s' }}>
-          The <span className="text-orange-400 font-semibold">Nostr CEO</span> is turning 46!
+          The <span className="text-orange-400 font-semibold">"Nostr CEO"</span> is turning 46!
           <br />
           Let's celebrate by absolutely destroying him. 🔥
         </p>
@@ -345,7 +345,7 @@ function Header() {
 const Index = () => {
   useSeoMeta({
     title: "🔥 Roast Derek Ross - Happy 46th Birthday!",
-    description: "Join us in roasting the Nostr CEO Derek Ross on his 46th birthday! Log in with Nostr to drop your best roast and zap your favorites.",
+    description: "Join us in roasting the 'Nostr CEO' Derek Ross on his 46th birthday! Log in with Nostr to drop your best roast and zap your favorites.",
     ogTitle: "🔥 Roast Derek Ross - Happy 46th Birthday!",
     ogDescription: "The Nostr CEO is turning 46! Drop your best roast and zap your favorites.",
     twitterCard: "summary_large_image",
