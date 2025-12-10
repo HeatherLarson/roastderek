@@ -1,0 +1,123 @@
+import { useNostr } from '@nostrify/react';
+import { useQuery } from '@tanstack/react-query';
+import type { NostrEvent } from '@nostrify/nostrify';
+import { nip57 } from 'nostr-tools';
+
+// Derek's pubkey (from npub18ams6ewn5aj2n3wt2qawzglx9mr4nzksxhvrdc4gzrecw7n5tvjqctp424)
+export const DEREK_PUBKEY = '3f770d65d3a764a9c5cb503ae123e62ec7598ad035d836e2a810f3877a745b24';
+
+// The roast hashtag that identifies birthday roasts
+export const ROAST_TAG = 'roastderek';
+
+export interface RoastWithZaps {
+  event: NostrEvent;
+  totalSats: number;
+  zapCount: number;
+}
+
+export function useRoasts() {
+  const { nostr } = useNostr();
+
+  return useQuery<RoastWithZaps[]>({
+    queryKey: ['roasts', DEREK_PUBKEY, ROAST_TAG],
+    queryFn: async (c) => {
+      const signal = AbortSignal.any([c.signal, AbortSignal.timeout(10000)]);
+
+      // Query for kind 1 notes with the roast tag that mention Derek
+      const roastEvents = await nostr.query([
+        {
+          kinds: [1],
+          '#t': [ROAST_TAG],
+          '#p': [DEREK_PUBKEY],
+          limit: 200,
+        }
+      ], { signal });
+
+      if (roastEvents.length === 0) {
+        return [];
+      }
+
+      // Get all event IDs to query zaps
+      const eventIds = roastEvents.map(e => e.id);
+
+      // Query zaps for all roast events
+      const zapEvents = await nostr.query([
+        {
+          kinds: [9735],
+          '#e': eventIds,
+        }
+      ], { signal });
+
+      // Calculate zap totals for each roast
+      const zapTotals = new Map<string, { totalSats: number; zapCount: number }>();
+
+      for (const zap of zapEvents) {
+        const eventTag = zap.tags.find(([name]) => name === 'e')?.[1];
+        if (!eventTag) continue;
+
+        let sats = 0;
+
+        // Try amount tag first
+        const amountTag = zap.tags.find(([name]) => name === 'amount')?.[1];
+        if (amountTag) {
+          const millisats = parseInt(amountTag);
+          sats = Math.floor(millisats / 1000);
+        } else {
+          // Try bolt11
+          const bolt11Tag = zap.tags.find(([name]) => name === 'bolt11')?.[1];
+          if (bolt11Tag) {
+            try {
+              sats = nip57.getSatoshisAmountFromBolt11(bolt11Tag);
+            } catch {
+              // Try description
+              const descriptionTag = zap.tags.find(([name]) => name === 'description')?.[1];
+              if (descriptionTag) {
+                try {
+                  const zapRequest = JSON.parse(descriptionTag);
+                  const requestAmountTag = zapRequest.tags?.find(([name]: string[]) => name === 'amount')?.[1];
+                  if (requestAmountTag) {
+                    sats = Math.floor(parseInt(requestAmountTag) / 1000);
+                  }
+                } catch {
+                  // Ignore parsing errors
+                }
+              }
+            }
+          }
+        }
+
+        const current = zapTotals.get(eventTag) || { totalSats: 0, zapCount: 0 };
+        zapTotals.set(eventTag, {
+          totalSats: current.totalSats + sats,
+          zapCount: current.zapCount + 1,
+        });
+      }
+
+      // Combine events with their zap data
+      const roastsWithZaps: RoastWithZaps[] = roastEvents.map(event => {
+        const zapData = zapTotals.get(event.id) || { totalSats: 0, zapCount: 0 };
+        return {
+          event,
+          totalSats: zapData.totalSats,
+          zapCount: zapData.zapCount,
+        };
+      });
+
+      // Sort by total sats (most zapped first)
+      roastsWithZaps.sort((a, b) => b.totalSats - a.totalSats);
+
+      return roastsWithZaps;
+    },
+    refetchInterval: 30000, // Refetch every 30 seconds
+    staleTime: 15000, // Consider data stale after 15 seconds
+  });
+}
+
+export function useTopRoast() {
+  const { data: roasts, ...rest } = useRoasts();
+
+  return {
+    data: roasts?.[0] ?? null,
+    ...rest,
+  };
+}
