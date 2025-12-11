@@ -6,8 +6,30 @@ import { nip57 } from 'nostr-tools';
 // Derek's pubkey (from npub18ams6ewn5aj2n3wt2qawzglx9mr4nzksxhvrdc4gzrecw7n5tvjqctp424)
 export const DEREK_PUBKEY = '3f770d65d3a764a9c5cb503ae123e62ec7598ad035d836e2a810f3877a745b24';
 
-// The roast hashtag variations (case-insensitive matching via multiple queries)
-export const ROAST_TAGS = ['roastderek', 'RoastDerek', 'ROASTDEREK', 'Roastderek'];
+// Generate ALL possible case variations of "roastderek" (2^10 = 1024 variations)
+function generateAllCaseVariations(str: string): string[] {
+  const chars = str.toLowerCase().split('');
+  const variations: string[] = [];
+  const total = Math.pow(2, chars.length);
+
+  for (let i = 0; i < total; i++) {
+    let variant = '';
+    for (let j = 0; j < chars.length; j++) {
+      // If bit j is set, uppercase that character
+      if ((i >> j) & 1) {
+        variant += chars[j].toUpperCase();
+      } else {
+        variant += chars[j];
+      }
+    }
+    variations.push(variant);
+  }
+
+  return variations;
+}
+
+// All 1024 case variations of the roast hashtag
+export const ROAST_TAGS = generateAllCaseVariations('roastderek');
 
 export interface RoastWithZaps {
   event: NostrEvent;
@@ -24,58 +46,24 @@ export function useRoasts() {
       const signal = AbortSignal.any([c.signal, AbortSignal.timeout(10000)]);
 
       // Query for kind 1 notes with the roast tag (any case variation)
-      // We query for all case variations and also include posts that mention Derek
-      const roastEvents = await nostr.query([
-        // Query with lowercase tag + Derek mention
+      // Build filters for all tag variations - both with and without Derek mention
+      const filters = ROAST_TAGS.flatMap(tag => [
+        // With Derek mention
         {
           kinds: [1],
-          '#t': ['roastderek'],
+          '#t': [tag],
           '#p': [DEREK_PUBKEY],
-          limit: 200,
+          limit: 100,
         },
-        // Query with PascalCase tag + Derek mention
+        // Without Derek mention (in case they forgot to tag him)
         {
           kinds: [1],
-          '#t': ['RoastDerek'],
-          '#p': [DEREK_PUBKEY],
-          limit: 200,
+          '#t': [tag],
+          limit: 100,
         },
-        // Query with camelCase tag + Derek mention
-        {
-          kinds: [1],
-          '#t': ['roastDerek'],
-          '#p': [DEREK_PUBKEY],
-          limit: 200,
-        },
-        // Query with uppercase tag + Derek mention
-        {
-          kinds: [1],
-          '#t': ['ROASTDEREK'],
-          '#p': [DEREK_PUBKEY],
-          limit: 200,
-        },
-        // Also get posts with just the tag (in case they forgot to tag Derek)
-        {
-          kinds: [1],
-          '#t': ['roastderek'],
-          limit: 200,
-        },
-        {
-          kinds: [1],
-          '#t': ['RoastDerek'],
-          limit: 200,
-        },
-        {
-          kinds: [1],
-          '#t': ['roastDerek'],
-          limit: 200,
-        },
-        {
-          kinds: [1],
-          '#t': ['ROASTDEREK'],
-          limit: 200,
-        },
-      ], { signal });
+      ]);
+
+      const roastEvents = await nostr.query(filters, { signal });
 
       if (roastEvents.length === 0) {
         return [];
