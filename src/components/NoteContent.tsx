@@ -11,19 +11,54 @@ interface NoteContentProps {
   className?: string;
 }
 
-/** Parses content of text note events so that URLs and hashtags are linkified. */
+// Common image extensions
+const IMAGE_EXTENSIONS = /\.(jpg|jpeg|png|gif|webp|svg|avif)(\?.*)?$/i;
+// Common video extensions
+const VIDEO_EXTENSIONS = /\.(mp4|webm|mov|avi|mkv|m4v)(\?.*)?$/i;
+// Common audio extensions
+const AUDIO_EXTENSIONS = /\.(mp3|wav|ogg|m4a|flac|aac)(\?.*)?$/i;
+
+function isImageUrl(url: string): boolean {
+  try {
+    const urlObj = new URL(url);
+    return IMAGE_EXTENSIONS.test(urlObj.pathname);
+  } catch {
+    return IMAGE_EXTENSIONS.test(url);
+  }
+}
+
+function isVideoUrl(url: string): boolean {
+  try {
+    const urlObj = new URL(url);
+    return VIDEO_EXTENSIONS.test(urlObj.pathname);
+  } catch {
+    return VIDEO_EXTENSIONS.test(url);
+  }
+}
+
+function isAudioUrl(url: string): boolean {
+  try {
+    const urlObj = new URL(url);
+    return AUDIO_EXTENSIONS.test(urlObj.pathname);
+  } catch {
+    return AUDIO_EXTENSIONS.test(url);
+  }
+}
+
+/** Parses content of text note events so that URLs and hashtags are linkified, and media is embedded. */
 export function NoteContent({
   event, 
   className, 
 }: NoteContentProps) {  
-  // Process the content to render mentions, links, etc.
-  const content = useMemo(() => {
+  // Process the content to render mentions, links, media, etc.
+  const { textParts, mediaParts } = useMemo(() => {
     const text = event.content;
     
     // Regex to find URLs, Nostr references, and hashtags
     const regex = /(https?:\/\/[^\s]+)|nostr:(npub1|note1|nprofile1|nevent1)([023456789acdefghjklmnpqrstuvwxyz]+)|(#\w+)/g;
     
-    const parts: React.ReactNode[] = [];
+    const textParts: React.ReactNode[] = [];
+    const mediaParts: React.ReactNode[] = [];
     let lastIndex = 0;
     let match: RegExpExecArray | null;
     let keyCounter = 0;
@@ -34,22 +69,65 @@ export function NoteContent({
       
       // Add text before this match
       if (index > lastIndex) {
-        parts.push(text.substring(lastIndex, index));
+        textParts.push(text.substring(lastIndex, index));
       }
       
       if (url) {
-        // Handle URLs
-        parts.push(
-          <a 
-            key={`url-${keyCounter++}`}
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-500 hover:underline"
-          >
-            {url}
-          </a>
-        );
+        // Clean URL (remove trailing punctuation that might have been captured)
+        const cleanUrl = url.replace(/[),.:;!?]+$/, '');
+        
+        // Check if it's media
+        if (isImageUrl(cleanUrl)) {
+          // Add image to media section
+          mediaParts.push(
+            <img
+              key={`img-${keyCounter++}`}
+              src={cleanUrl}
+              alt="Embedded image"
+              className="rounded-xl max-w-full max-h-96 object-contain"
+              loading="lazy"
+            />
+          );
+        } else if (isVideoUrl(cleanUrl)) {
+          // Add video to media section
+          mediaParts.push(
+            <video
+              key={`video-${keyCounter++}`}
+              src={cleanUrl}
+              controls
+              className="rounded-xl max-w-full max-h-96"
+              preload="metadata"
+            >
+              Your browser does not support video playback.
+            </video>
+          );
+        } else if (isAudioUrl(cleanUrl)) {
+          // Add audio to media section
+          mediaParts.push(
+            <audio
+              key={`audio-${keyCounter++}`}
+              src={cleanUrl}
+              controls
+              className="w-full"
+              preload="metadata"
+            >
+              Your browser does not support audio playback.
+            </audio>
+          );
+        } else {
+          // Regular link - add to text
+          textParts.push(
+            <a 
+              key={`url-${keyCounter++}`}
+              href={cleanUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-purple-400 hover:text-purple-300 hover:underline break-all"
+            >
+              {cleanUrl}
+            </a>
+          );
+        }
       } else if (nostrPrefix && nostrData) {
         // Handle Nostr references
         try {
@@ -58,16 +136,16 @@ export function NoteContent({
           
           if (decoded.type === 'npub') {
             const pubkey = decoded.data;
-            parts.push(
+            textParts.push(
               <NostrMention key={`mention-${keyCounter++}`} pubkey={pubkey} />
             );
           } else {
             // For other types, just show as a link
-            parts.push(
+            textParts.push(
               <Link 
                 key={`nostr-${keyCounter++}`}
                 to={`/${nostrId}`}
-                className="text-blue-500 hover:underline"
+                className="text-purple-400 hover:text-purple-300 hover:underline"
               >
                 {fullMatch}
               </Link>
@@ -75,19 +153,17 @@ export function NoteContent({
           }
         } catch {
           // If decoding fails, just render as text
-          parts.push(fullMatch);
+          textParts.push(fullMatch);
         }
       } else if (hashtag) {
-        // Handle hashtags
-        const tag = hashtag.slice(1); // Remove the #
-        parts.push(
-          <Link 
+        // Handle hashtags - style them but don't link (we don't have a hashtag page)
+        textParts.push(
+          <span 
             key={`hashtag-${keyCounter++}`}
-            to={`/t/${tag}`}
-            className="text-blue-500 hover:underline"
+            className="text-purple-400"
           >
             {hashtag}
-          </Link>
+          </span>
         );
       }
       
@@ -96,20 +172,30 @@ export function NoteContent({
     
     // Add any remaining text
     if (lastIndex < text.length) {
-      parts.push(text.substring(lastIndex));
+      textParts.push(text.substring(lastIndex));
     }
     
     // If no special content was found, just use the plain text
-    if (parts.length === 0) {
-      parts.push(text);
+    if (textParts.length === 0) {
+      textParts.push(text);
     }
     
-    return parts;
+    return { textParts, mediaParts };
   }, [event]);
 
   return (
-    <div className={cn("whitespace-pre-wrap break-words", className)}>
-      {content.length > 0 ? content : event.content}
+    <div className={cn("space-y-3", className)}>
+      {/* Text content */}
+      <div className="whitespace-pre-wrap break-words">
+        {textParts.length > 0 ? textParts : event.content}
+      </div>
+      
+      {/* Media content */}
+      {mediaParts.length > 0 && (
+        <div className="flex flex-col gap-3 mt-3">
+          {mediaParts}
+        </div>
+      )}
     </div>
   );
 }
@@ -127,8 +213,8 @@ function NostrMention({ pubkey }: { pubkey: string }) {
       className={cn(
         "font-medium hover:underline",
         hasRealName 
-          ? "text-blue-500" 
-          : "text-gray-500 hover:text-gray-700"
+          ? "text-purple-400 hover:text-purple-300" 
+          : "text-muted-foreground hover:text-foreground"
       )}
     >
       @{displayName}
