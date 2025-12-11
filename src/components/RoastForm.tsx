@@ -42,12 +42,18 @@ export function RoastForm() {
       return;
     }
 
+    // Append #RoastDerek to the content if not already included
+    let finalContent = content.trim();
+    if (!finalContent.toLowerCase().includes('#roastderek')) {
+      finalContent = `${finalContent}\n\n#RoastDerek`;
+    }
+
     publishEvent(
       {
         kind: 1,
-        content: content.trim(),
+        content: finalContent,
         tags: [
-          ['t', ROAST_TAG],
+          ['t', 'RoastDerek'],
           ['p', DEREK_PUBKEY],
         ],
       },
