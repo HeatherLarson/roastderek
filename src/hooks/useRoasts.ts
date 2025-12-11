@@ -66,18 +66,17 @@ export function useRoasts() {
         nostr.query([mentionFilter], { signal }),
       ]);
 
-      // Filter mention results to only include those that look like roasts
-      // (contain roastderek, roast derek, birthday, or other roast-related content)
+      // Filter mention results to only include those that are actual roasts
+      // Must contain roastderek hashtag or be specifically about roasting Derek
       const roastMentions = mentionResults.filter(e => {
         const content = e.content.toLowerCase();
+        // Must have roastderek hashtag OR be specifically about Derek's birthday/roast
         return content.includes('roastderek') ||
           content.includes('roast derek') ||
           content.includes('#roastderek') ||
-          content.includes('birthday') ||
-          content.includes('turning 46') ||
-          content.includes('46th') ||
-          content.includes('nostr ceo') ||
-          (content.includes('roast') && content.includes('derek'));
+          (content.includes('roast') && content.includes('derek')) ||
+          (content.includes('46') && content.includes('derek')) ||
+          (content.includes('birthday') && content.includes('derek') && (content.includes('roast') || content.includes('46')));
       });
 
       const roastEvents = [...tagResults, ...roastMentions];
