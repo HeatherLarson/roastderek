@@ -6,30 +6,21 @@ import { nip57 } from 'nostr-tools';
 // Derek's pubkey (from npub18ams6ewn5aj2n3wt2qawzglx9mr4nzksxhvrdc4gzrecw7n5tvjqctp424)
 export const DEREK_PUBKEY = '3f770d65d3a764a9c5cb503ae123e62ec7598ad035d836e2a810f3877a745b24';
 
-// Generate ALL possible case variations of "roastderek" (2^10 = 1024 variations)
-function generateAllCaseVariations(str: string): string[] {
-  const chars = str.toLowerCase().split('');
-  const variations: string[] = [];
-  const total = Math.pow(2, chars.length);
-
-  for (let i = 0; i < total; i++) {
-    let variant = '';
-    for (let j = 0; j < chars.length; j++) {
-      // If bit j is set, uppercase that character
-      if ((i >> j) & 1) {
-        variant += chars[j].toUpperCase();
-      } else {
-        variant += chars[j];
-      }
-    }
-    variations.push(variant);
-  }
-
-  return variations;
-}
-
-// All 1024 case variations of the roast hashtag
-export const ROAST_TAGS = generateAllCaseVariations('roastderek');
+// Common case variations of the roast hashtag that people are likely to use
+export const ROAST_TAGS = [
+  'roastderek',
+  'RoastDerek',
+  'roastDerek',
+  'ROASTDEREK',
+  'Roastderek',
+  'roastDEREK',
+  'RoastDEREK',
+  'ROASTDerek',
+  'ROASTderek',
+  'ROAST_DEREK',
+  'Roast_Derek',
+  'roast_derek',
+];
 
 export interface RoastWithZaps {
   event: NostrEvent;
@@ -47,7 +38,7 @@ export function useRoasts() {
 
       // Query for kind 1 notes with the roast tag (any case variation)
       // Build filters for all tag variations - both with and without Derek mention
-      const filters = ROAST_TAGS.flatMap(tag => [
+      const tagFilters = ROAST_TAGS.flatMap(tag => [
         // With Derek mention
         {
           kinds: [1],
@@ -63,7 +54,26 @@ export function useRoasts() {
         },
       ]);
 
-      const roastEvents = await nostr.query(filters, { signal });
+      // Also query for recent posts that mention Derek (in case hashtag wasn't added as a t-tag)
+      const mentionFilter = {
+        kinds: [1],
+        '#p': [DEREK_PUBKEY],
+        limit: 200,
+      };
+
+      const [tagResults, mentionResults] = await Promise.all([
+        nostr.query(tagFilters, { signal }),
+        nostr.query([mentionFilter], { signal }),
+      ]);
+
+      // Filter mention results to only include those with roastderek in content (case insensitive)
+      const roastMentions = mentionResults.filter(e =>
+        e.content.toLowerCase().includes('roastderek') ||
+        e.content.toLowerCase().includes('roast derek') ||
+        e.content.toLowerCase().includes('#roastderek')
+      );
+
+      const roastEvents = [...tagResults, ...roastMentions];
 
       if (roastEvents.length === 0) {
         return [];
