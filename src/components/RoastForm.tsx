@@ -85,19 +85,13 @@ export function RoastForm() {
       <CardContent>
         {user ? (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="relative">
-              <Textarea
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="Give Derek the birthday roast he deserves... 🎂🔥"
-                className="min-h-[120px] resize-none bg-background/50 border-purple-500/30 focus:border-orange-400 transition-colors text-lg"
-                maxLength={500}
-                disabled={isPending}
-              />
-              <div className="absolute bottom-3 right-3 text-xs text-muted-foreground">
-                {content.length}/500
-              </div>
-            </div>
+            <Textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Give Derek the birthday roast he deserves... 🎂🔥"
+              className="min-h-[120px] bg-background/50 border-purple-500/30 focus:border-orange-400 transition-colors text-lg"
+              disabled={isPending}
+            />
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
                 Your roast will be posted to Nostr with #{ROAST_TAG}
