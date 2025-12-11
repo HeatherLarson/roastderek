@@ -6,8 +6,8 @@ import { nip57 } from 'nostr-tools';
 // Derek's pubkey (from npub18ams6ewn5aj2n3wt2qawzglx9mr4nzksxhvrdc4gzrecw7n5tvjqctp424)
 export const DEREK_PUBKEY = '3f770d65d3a764a9c5cb503ae123e62ec7598ad035d836e2a810f3877a745b24';
 
-// The roast hashtag that identifies birthday roasts
-export const ROAST_TAG = 'roastderek';
+// The roast hashtag variations (case-insensitive matching via multiple queries)
+export const ROAST_TAGS = ['roastderek', 'RoastDerek', 'ROASTDEREK', 'Roastderek'];
 
 export interface RoastWithZaps {
   event: NostrEvent;
@@ -19,26 +19,63 @@ export function useRoasts() {
   const { nostr } = useNostr();
 
   return useQuery<RoastWithZaps[]>({
-    queryKey: ['roasts', DEREK_PUBKEY, ROAST_TAG],
+    queryKey: ['roasts', DEREK_PUBKEY, 'roastderek'],
     queryFn: async (c) => {
       const signal = AbortSignal.any([c.signal, AbortSignal.timeout(10000)]);
 
-      // Query for kind 1 notes with the roast tag that mention Derek
+      // Query for kind 1 notes with the roast tag (any case variation)
+      // We query for all case variations and also include posts that mention Derek
       const roastEvents = await nostr.query([
+        // Query with lowercase tag + Derek mention
         {
           kinds: [1],
-          '#t': [ROAST_TAG],
+          '#t': ['roastderek'],
           '#p': [DEREK_PUBKEY],
           limit: 200,
-        }
+        },
+        // Query with PascalCase tag + Derek mention
+        {
+          kinds: [1],
+          '#t': ['RoastDerek'],
+          '#p': [DEREK_PUBKEY],
+          limit: 200,
+        },
+        // Query with uppercase tag + Derek mention
+        {
+          kinds: [1],
+          '#t': ['ROASTDEREK'],
+          '#p': [DEREK_PUBKEY],
+          limit: 200,
+        },
+        // Also get posts with just the tag (in case they forgot to tag Derek)
+        {
+          kinds: [1],
+          '#t': ['roastderek'],
+          limit: 200,
+        },
+        {
+          kinds: [1],
+          '#t': ['RoastDerek'],
+          limit: 200,
+        },
+        {
+          kinds: [1],
+          '#t': ['ROASTDEREK'],
+          limit: 200,
+        },
       ], { signal });
 
       if (roastEvents.length === 0) {
         return [];
       }
 
+      // Deduplicate events by ID (in case same event matches multiple filters)
+      const uniqueEvents = Array.from(
+        new Map(roastEvents.map(e => [e.id, e])).values()
+      );
+
       // Get all event IDs to query zaps
-      const eventIds = roastEvents.map(e => e.id);
+      const eventIds = uniqueEvents.map(e => e.id);
 
       // Query zaps for all roast events
       const zapEvents = await nostr.query([
@@ -94,7 +131,7 @@ export function useRoasts() {
       }
 
       // Combine events with their zap data
-      const roastsWithZaps: RoastWithZaps[] = roastEvents.map(event => {
+      const roastsWithZaps: RoastWithZaps[] = uniqueEvents.map(event => {
         const zapData = zapTotals.get(event.id) || { totalSats: 0, zapCount: 0 };
         return {
           event,
@@ -103,8 +140,13 @@ export function useRoasts() {
         };
       });
 
-      // Sort by total sats (most zapped first)
-      roastsWithZaps.sort((a, b) => b.totalSats - a.totalSats);
+      // Sort by total sats (most zapped first), then by created_at (newest first) for ties
+      roastsWithZaps.sort((a, b) => {
+        if (b.totalSats !== a.totalSats) {
+          return b.totalSats - a.totalSats;
+        }
+        return b.event.created_at - a.event.created_at;
+      });
 
       return roastsWithZaps;
     },

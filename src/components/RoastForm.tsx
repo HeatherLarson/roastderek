@@ -8,7 +8,10 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useNostrPublish } from '@/hooks/useNostrPublish';
 import { useToast } from '@/hooks/useToast';
 import { LoginArea } from '@/components/auth/LoginArea';
-import { DEREK_PUBKEY, ROAST_TAG } from '@/hooks/useRoasts';
+import { DEREK_PUBKEY } from '@/hooks/useRoasts';
+
+// Use lowercase for the tag when publishing (standard convention)
+const ROAST_TAG = 'roastderek';
 import { useQueryClient } from '@tanstack/react-query';
 
 export function RoastForm() {
