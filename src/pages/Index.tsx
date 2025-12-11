@@ -348,7 +348,13 @@ const Index = () => {
     description: "Join us in roasting the 'Nostr CEO' Derek Ross on his 46th birthday! Log in with Nostr to drop your best roast and zap your favorites.",
     ogTitle: "🔥 Roast Derek Ross - Happy 46th Birthday!",
     ogDescription: "The Nostr CEO is turning 46! Drop your best roast and zap your favorites.",
+    ogImage: "https://roast-derek.shakespeare.wtf/og-image.jpg",
+    ogType: "website",
+    ogUrl: "https://roast-derek.shakespeare.wtf",
     twitterCard: "summary_large_image",
+    twitterTitle: "🔥 Roast Derek Ross - Happy 46th Birthday!",
+    twitterDescription: "The Nostr CEO is turning 46! Drop your best roast and zap your favorites.",
+    twitterImage: "https://roast-derek.shakespeare.wtf/og-image.jpg",
   });
 
   return (
