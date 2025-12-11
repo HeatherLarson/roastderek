@@ -66,17 +66,43 @@ export function useRoasts() {
         nostr.query([mentionFilter], { signal }),
       ]);
 
-      // Filter mention results to only include those that are actual roasts
-      // Must contain roastderek hashtag or be specifically about roasting Derek
+      // Filter mention results to only include those that are actual roasts/birthday wishes
+      // Posts that p-tag Derek AND contain birthday-related content are included
       const roastMentions = mentionResults.filter(e => {
         const content = e.content.toLowerCase();
-        // Must have roastderek hashtag OR be specifically about Derek's birthday/roast
-        return content.includes('roastderek') ||
-          content.includes('roast derek') ||
-          content.includes('#roastderek') ||
-          (content.includes('roast') && content.includes('derek')) ||
-          (content.includes('46') && content.includes('derek')) ||
-          (content.includes('birthday') && content.includes('derek') && (content.includes('roast') || content.includes('46')));
+
+        // Always include if it has roastderek hashtag
+        if (content.includes('roastderek') || content.includes('roast derek') || content.includes('#roastderek')) {
+          return true;
+        }
+
+        // Include if it mentions roast and derek
+        if (content.includes('roast') && content.includes('derek')) {
+          return true;
+        }
+
+        // Include if it mentions 46 and derek
+        if (content.includes('46') && content.includes('derek')) {
+          return true;
+        }
+
+        // Include if it's a birthday wish (post already p-tags Derek)
+        // "happy birthday" or just "birthday" with the p-tag is enough
+        if (content.includes('happy birthday') || content.includes('happybirthday')) {
+          return true;
+        }
+
+        // Include if it mentions derek ross and birthday
+        if (content.includes('derek ross') && content.includes('birthday')) {
+          return true;
+        }
+
+        // Include if it has birthday and the HeatherMadeMeDoIt tag or similar roast indicators
+        if (content.includes('birthday') && (content.includes('heathermademedoit') || content.includes('roast'))) {
+          return true;
+        }
+
+        return false;
       });
 
       const roastEvents = [...tagResults, ...roastMentions];
