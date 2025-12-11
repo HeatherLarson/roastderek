@@ -42,10 +42,18 @@ export function RoastForm() {
       return;
     }
 
-    // Append #RoastDerek to the content if not already included
+    // Append #RoastDerek and @derekross mention to the content
     let finalContent = content.trim();
+    const derekNpub = 'npub18ams6ewn5aj2n3wt2qawzglx9mr4nzksxhvrdc4gzrecw7n5tvjqctp424';
+
+    // Add hashtag if not already included
     if (!finalContent.toLowerCase().includes('#roastderek')) {
       finalContent = `${finalContent}\n\n#RoastDerek`;
+    }
+
+    // Add nostr mention if not already included
+    if (!finalContent.includes(derekNpub) && !finalContent.toLowerCase().includes('nostr:npub18ams6ewn5aj2n3wt2qawzglx9mr4nzksxhvrdc4gzrecw7n5tvjqctp424')) {
+      finalContent = `${finalContent} nostr:${derekNpub}`;
     }
 
     publishEvent(
