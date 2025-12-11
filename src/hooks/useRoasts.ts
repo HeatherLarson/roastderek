@@ -54,11 +54,11 @@ export function useRoasts() {
         },
       ]);
 
-      // Also query for recent posts that mention Derek (in case hashtag wasn't added as a t-tag)
+      // Also query for posts that p-tag Derek (in case hashtag wasn't added as a t-tag)
       const mentionFilter = {
         kinds: [1],
         '#p': [DEREK_PUBKEY],
-        limit: 200,
+        limit: 500,
       };
 
       const [tagResults, mentionResults] = await Promise.all([
@@ -66,12 +66,19 @@ export function useRoasts() {
         nostr.query([mentionFilter], { signal }),
       ]);
 
-      // Filter mention results to only include those with roastderek in content (case insensitive)
-      const roastMentions = mentionResults.filter(e =>
-        e.content.toLowerCase().includes('roastderek') ||
-        e.content.toLowerCase().includes('roast derek') ||
-        e.content.toLowerCase().includes('#roastderek')
-      );
+      // Filter mention results to only include those that look like roasts
+      // (contain roastderek, roast derek, birthday, or other roast-related content)
+      const roastMentions = mentionResults.filter(e => {
+        const content = e.content.toLowerCase();
+        return content.includes('roastderek') ||
+          content.includes('roast derek') ||
+          content.includes('#roastderek') ||
+          content.includes('birthday') ||
+          content.includes('turning 46') ||
+          content.includes('46th') ||
+          content.includes('nostr ceo') ||
+          (content.includes('roast') && content.includes('derek'));
+      });
 
       const roastEvents = [...tagResults, ...roastMentions];
 
