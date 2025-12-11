@@ -40,6 +40,13 @@ export function useRoasts() {
           '#p': [DEREK_PUBKEY],
           limit: 200,
         },
+        // Query with camelCase tag + Derek mention
+        {
+          kinds: [1],
+          '#t': ['roastDerek'],
+          '#p': [DEREK_PUBKEY],
+          limit: 200,
+        },
         // Query with uppercase tag + Derek mention
         {
           kinds: [1],
@@ -56,6 +63,11 @@ export function useRoasts() {
         {
           kinds: [1],
           '#t': ['RoastDerek'],
+          limit: 200,
+        },
+        {
+          kinds: [1],
+          '#t': ['roastDerek'],
           limit: 200,
         },
         {
